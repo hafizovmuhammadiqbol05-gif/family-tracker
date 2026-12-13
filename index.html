@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Family Needs & Purchase Tracker</title>
+  <!-- Install as a phone app (works offline) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Family Tracker">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <!-- Tailwind CSS (local copy of cdn.tailwindcss.com 3.4.17, so it works offline) -->
+  <script src="vendor/tailwindcss.js"></script>
+  <!-- Lucide Icons (local copy of lucide 1.91.0) -->
+  <script src="vendor/lucide.min.js"></script>
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="min-h-screen pb-12 flex flex-col">
+
+  <!-- Navigation Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 sm:h-20">
+        
+        <!-- Logo & Title -->
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+            <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight" data-i18n="appTitle">Family Needs Tracker</h1>
+            <p class="text-xs sm:text-sm text-slate-500 hidden sm:block" data-i18n="appSubtitle">Manage family wishlist and log actual purchases.</p>
+          </div>
+        </div>
+
+        <!-- Right Side: Language Switcher & Controls -->
+        <div class="flex items-center space-x-3">
+          <!-- Language Selector -->
+          <div class="relative flex items-center bg-slate-100 rounded-lg p-1 border border-slate-200">
+            <i data-lucide="globe" class="w-4 h-4 ml-2 text-slate-500"></i>
+            <select id="langSelect" class="bg-transparent text-sm font-semibold text-slate-700 py-1 pl-2 pr-4 focus:outline-none cursor-pointer">
+              <option value="en">English (EN)</option>
+              <option value="ru">Русский (RU)</option>
+              <option value="tg">Тоҷикӣ (TG)</option>
+              <option value="tr">Türkçe (TR)</option>
+            </select>
+          </div>
+
+          <!-- Backup / Data Actions -->
+          <div class="relative group">
+            <button id="dataMenuBtn" class="p-2 text-slate-600 hover:text-indigo-600 rounded-lg hover:bg-slate-100 border border-slate-200">
+              <i data-lucide="more-vertical" class="w-5 h-5"></i>
+            </button>
+            <div id="dataMenuDropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-100 py-2 z-50">
+              <button id="exportBtn" class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center space-x-2">
+                <i data-lucide="download" class="w-4 h-4 text-indigo-500"></i>
+                <span data-i18n="exportData">Export Data (JSON)</span>
+              </button>
+              <label class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center space-x-2 cursor-pointer">
+                <i data-lucide="upload" class="w-4 h-4 text-emerald-500"></i>
+                <span data-i18n="importData">Import Data</span>
+                <input type="file" id="importInput" accept=".json,application/json,text/plain" class="hidden">
+              </label>
+              <hr class="my-1 border-slate-100">
+              <button id="clearBtn" class="w-full text-left px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 flex items-center space-x-2">
+                <i data-lucide="trash-2" class="w-4 h-4 text-rose-500"></i>
+                <span data-i18n="clearData">Clear All Data</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 flex-grow w-full">
+
+    <!-- Stats Dashboard Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      
+      <!-- Total Items Needed -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1" data-i18n="totalItemsNeeded">Items Needed</p>
+          <h3 id="statNeedsCount" class="text-2xl sm:text-3xl font-bold text-slate-900">0</h3>
+          <p id="statNeedsSub" class="text-[11px] font-semibold text-amber-600 mt-0.5"></p>
+        </div>
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+          <i data-lucide="list-todo" class="w-6 h-6"></i>
+        </div>
+      </div>
+
+      <!-- Total Estimated Cost -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1" data-i18n="totalEstimatedCost">Total Estimated</p>
+          <h3 id="statEstimatedCost" class="text-2xl sm:text-3xl font-bold text-indigo-600">$0.00</h3>
+        </div>
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+          <i data-lucide="calculator" class="w-6 h-6"></i>
+        </div>
+      </div>
+
+      <!-- Total Purchased Items -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1" data-i18n="purchasedCount">Items Purchased</p>
+          <h3 id="statPurchasedCount" class="text-2xl sm:text-3xl font-bold text-emerald-600">0</h3>
+        </div>
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <i data-lucide="check-circle" class="w-6 h-6"></i>
+        </div>
+      </div>
+
+      <!-- Total Spent -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1" data-i18n="totalSpent">Total Spent</p>
+          <h3 id="statTotalSpent" class="text-2xl sm:text-3xl font-bold text-emerald-700">$0.00</h3>
+        </div>
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+          <i data-lucide="receipt" class="w-6 h-6"></i>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Budget & Spending Limits Overview Section -->
+    <div class="glass-card rounded-2xl p-5 mb-8 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center space-x-3">
+          <div class="w-9 h-9 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
+            <i data-lucide="pie-chart" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-900" data-i18n="budgetTitle">Budget & Spending Limits</h2>
+            <p class="text-xs text-slate-500" data-i18n="budgetSubtitle">Set monthly limits & track live category spending</p>
+          </div>
+        </div>
+        <button id="openBudgetModalBtn" class="self-start sm:self-auto px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-bold border border-indigo-200 transition-colors flex items-center space-x-2">
+          <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+          <span data-i18n="setBudgetBtn">Set Budget Limits</span>
+        </button>
+      </div>
+
+      <!-- Main Overall Budget Progress Bar -->
+      <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 space-y-2">
+        <div class="flex items-center justify-between text-xs font-bold text-slate-700">
+          <div class="flex items-center space-x-2">
+            <span data-i18n="overallProgress">Overall Monthly Spending</span>
+            <span id="budgetAlertBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700"></span>
+          </div>
+          <div>
+            <span id="budgetSpentAmount" class="text-slate-900">$0.00</span> / <span id="budgetLimitAmount" class="text-slate-500">$500.00</span>
+          </div>
+        </div>
+
+        <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+          <div id="budgetProgressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-500" style="width: 0%;"></div>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] text-slate-500 font-medium pt-0.5">
+          <span id="budgetPercentText">0% used</span>
+          <span><span data-i18n="remainingBudget">Remaining Budget</span>: <strong id="budgetRemainingText" class="text-emerald-600 font-bold">$500.00</strong></span>
+        </div>
+      </div>
+
+      <!-- Category Budgets Grid -->
+      <div>
+        <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3" data-i18n="categoryBudgetsTitle">Category Spending Breakdown</h4>
+        <div id="categoryBudgetsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs & Action Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-slate-200 pb-4">
+      
+      <!-- Tabs -->
+      <div class="flex space-x-2 bg-slate-200/60 p-1.5 rounded-xl self-start sm:self-auto">
+        <button id="tabNeeds" class="px-5 py-2.5 rounded-lg text-sm font-bold transition-all shadow-sm bg-white text-indigo-600 flex items-center space-x-2">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+          <span data-i18n="needsTab">Needs List</span>
+        </button>
+        <button id="tabPurchases" class="px-5 py-2.5 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center space-x-2">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span data-i18n="purchasesTab">Purchase History</span>
+        </button>
+        <button id="tabPlans" class="px-5 py-2.5 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center space-x-2">
+          <i data-lucide="calendar-check" class="w-4 h-4"></i>
+          <span data-i18n="monthlyPlansTab">Monthly Plans</span>
+        </button>
+      </div>
+
+      <!-- Primary Action Buttons -->
+      <div class="flex items-center space-x-3">
+        <button id="openAddModalBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-lg shadow-indigo-200 transition-all flex items-center space-x-2">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span data-i18n="addItemBtn">+ Add New Need</span>
+        </button>
+        <button id="openLogPurchaseModalBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-lg shadow-emerald-200 transition-all flex items-center space-x-2">
+          <i data-lucide="credit-card" class="w-4 h-4"></i>
+          <span data-i18n="logPurchaseBtn">+ Log a Purchase</span>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- SECTION 1: MASTER NEEDS LIST -->
+    <section id="needsSection" class="space-y-6">
+      
+      <!-- Filter and Search Bar -->
+      <div class="glass-card rounded-2xl p-4 flex flex-col md:flex-row gap-4 items-center justify-between">
+        
+        <!-- Search -->
+        <div class="relative w-full md:w-80">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3.5"></i>
+          <input type="text" id="searchInput" class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Search items..." data-i18n-placeholder="searchPlaceholder">
+        </div>
+
+        <!-- Filter Dropdown & Status Toggle -->
+        <div class="flex items-center gap-3 w-full md:w-auto">
+          <select id="categoryFilter" class="w-full md:w-auto bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL" data-i18n="filterCategory">All Categories</option>
+            <option value="General" data-i18n="categoryGeneral">General</option>
+            <option value="Food" data-i18n="categoryFood">Food & Groceries</option>
+            <option value="Home" data-i18n="categoryHome">Home & Goods</option>
+            <option value="Clothing" data-i18n="categoryClothing">Clothing</option>
+            <option value="Electronics" data-i18n="categoryElectronics">Electronics</option>
+            <option value="Kids" data-i18n="categoryKids">Kids & School</option>
+            <option value="Health" data-i18n="categoryHealth">Health & Care</option>
+            <option value="Other" data-i18n="categoryOther">Other</option>
+          </select>
+        </div>
+
+      </div>
+
+      <!-- Table Container -->
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100/70 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <th class="py-4 px-6" data-i18n="colItem">Item Name</th>
+                <th class="py-4 px-6" data-i18n="colCategory">Category</th>
+                <th class="py-4 px-6 text-right" data-i18n="colEstPrice">Est. Price</th>
+                <th class="py-4 px-6 text-center" data-i18n="colStatus">Status</th>
+                <th class="py-4 px-6 text-right" data-i18n="colActions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="needsTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Empty State -->
+        <div id="needsEmptyState" class="hidden p-12 text-center">
+          <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i data-lucide="package-open" class="w-8 h-8"></i>
+          </div>
+          <p class="text-slate-600 font-medium text-base mb-2" data-i18n="noNeedsYet">Your family needs list is empty.</p>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- SECTION 2: PURCHASE LOG -->
+    <section id="purchasesSection" class="space-y-6 hidden">
+      
+      <!-- Section Header with Month Filter -->
+      <div class="glass-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900" data-i18n="purchaseSectionTitle">Purchase History Log</h2>
+          <p class="text-sm text-slate-500" data-i18n="purchaseSectionDesc">Record exact date and price paid whenever you buy an item from your overall list.</p>
+        </div>
+
+        <!-- Month Filter Dropdown -->
+        <div class="flex items-center space-x-2 self-start sm:self-auto bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+          <i data-lucide="calendar" class="w-4 h-4 text-indigo-500"></i>
+          <select id="monthFilterSelect" class="bg-transparent text-sm font-semibold text-slate-700 focus:outline-none cursor-pointer">
+            <option value="ALL" data-i18n="allMonthsFilter">All Months</option>
+            <!-- Dynamically populated with available months -->
+          </select>
+        </div>
+      </div>
+
+      <!-- Purchase Log Groups Container (Rendered via JS) -->
+      <div id="purchasesGroupContainer" class="space-y-6">
+        <!-- Rendered via JS -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="purchasesEmptyState" class="hidden glass-card rounded-2xl p-12 text-center">
+        <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4">
+          <i data-lucide="receipt" class="w-8 h-8"></i>
+        </div>
+        <p class="text-slate-600 font-medium text-base mb-2" data-i18n="noPurchasesYet">No purchases logged yet.</p>
+      </div>
+
+    </section>
+
+    <!-- SECTION 3: MONTHLY SHOPPING PLANS -->
+    <section id="plansSection" class="space-y-6 hidden">
+      
+      <!-- Section Header -->
+      <div class="glass-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900" data-i18n="plansSectionTitle">Monthly Shopping Plans</h2>
+          <p class="text-sm text-slate-500" data-i18n="plansSectionDesc">Prepare shopping lists in advance for each upcoming month from your needs list.</p>
+        </div>
+        <button id="openCreatePlanModalBtn" class="self-start sm:self-auto bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-lg shadow-indigo-200 transition-all flex items-center space-x-2">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span data-i18n="createPlanBtn">+ Create Monthly Plan</span>
+        </button>
+      </div>
+
+      <!-- Plans Container (Rendered via JS) -->
+      <div id="plansContainer" class="space-y-6">
+        <!-- Rendered via JS -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="plansEmptyState" class="hidden glass-card rounded-2xl p-12 text-center">
+        <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4">
+          <i data-lucide="calendar-plus" class="w-8 h-8"></i>
+        </div>
+        <p class="text-slate-600 font-medium text-base mb-2" data-i18n="noPlansYet">No monthly plans created yet.</p>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- MODAL 1: ADD / EDIT NEED ITEM -->
+  <div id="needModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden transform transition-all">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <h3 id="needModalTitle" class="text-lg font-bold text-slate-900" data-i18n="addNeedTitle">Add New Item to Needs List</h3>
+        <button id="closeNeedModalBtn" class="text-slate-400 hover:text-slate-600 p-1 rounded-full">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="needForm" class="p-6 space-y-4">
+        <input type="hidden" id="needItemId">
+
+        <!-- Item Name -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2" data-i18n="itemNameLabel">Item Name *</label>
+          <input type="text" id="needNameInput" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. Winter Coat, Rice 5kg" data-i18n-placeholder="itemNamePlaceholder">
+        </div>
+
+        <!-- Category & Est Price -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2" data-i18n="categoryLabel">Category</label>
+            <select id="needCategorySelect" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="General" data-i18n="categoryGeneral">General</option>
+              <option value="Food" data-i18n="categoryFood">Food & Groceries</option>
+              <option value="Home" data-i18n="categoryHome">Home & Goods</option>
+              <option value="Clothing" data-i18n="categoryClothing">Clothing</option>
+              <option value="Electronics" data-i18n="categoryElectronics">Electronics</option>
+              <option value="Kids" data-i18n="categoryKids">Kids & School</option>
+              <option value="Health" data-i18n="categoryHealth">Health & Care</option>
+              <option value="Other" data-i18n="categoryOther">Other</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2" data-i18n="estPriceLabel">Estimated Price *</label>
+            <div class="relative">
+              <span id="needCurrencyAddon" class="absolute left-3 top-2.5 text-slate-400 font-semibold text-sm">$</span>
+              <input type="number" step="0.01" min="0" id="needPriceInput" required class="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="0.00">
+            </div>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2" data-i18n="notesLabel">Notes / Description</label>
+          <textarea id="needNotesInput" rows="2" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Optional details..." data-i18n-placeholder="notesPlaceholder"></textarea>
+        </div>
+
+        <!-- Modal Actions -->
+        <div class="pt-4 flex justify-end space-x-3 border-t border-slate-100">
+          <button type="button" id="cancelNeedModalBtn" class="px-5 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50" data-i18n="cancelBtn">Cancel</button>
+          <button type="submit" id="saveNeedBtn" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-lg shadow-indigo-200" data-i18n="saveBtn">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- MODAL 2: LOG PURCHASE -->
+  <div id="purchaseModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden transform transition-all">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <h3 class="text-lg font-bold text-slate-900" data-i18n="logPurchaseTitle">Log a Purchased Item</h3>
+        <button id="closePurchaseModalBtn" class="text-slate-400 hover:text-slate-600 p-1 rounded-full">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="purchaseForm" class="p-6 space-y-4">
+        
+        <!-- Select Item from List -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2" data-i18n="selectItemLabel">Select Item from Needs List *</label>
+          <select id="purchaseItemSelect" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium text-slate-800">
+            <!-- Populated via JS -->
+          </select>
+        </div>
+
+        <!-- Custom Item Name Input (if custom item chosen) -->
+        <div id="customItemContainer" class="hidden">
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2" data-i18n="itemNameLabel">Item Name *</label>
+          <input type="text" id="customItemNameInput" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="e.g. Bread, Milk" data-i18n-placeholder="customItemPlaceholder">
+        </div>
+
+        <!-- Paid Price & Exact Date -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2" data-i18n="paidPriceLabel">Actual Price Paid *</label>
+            <div class="relative">
+              <span id="purchaseCurrencyAddon" class="absolute left-3 top-2.5 text-slate-400 font-semibold text-sm">$</span>
+              <input type="number" step="0.01" min="0" id="paidPriceInput" required class="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold text-emerald-700" placeholder="0.00">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2" data-i18n="dateBoughtLabel">Date Bought (Month & Day) *</label>
+            <input type="date" id="dateBoughtInput" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold text-slate-700">
+          </div>
+        </div>
+
+        <!-- Modal Actions -->
+        <div class="pt-4 flex justify-end space-x-3 border-t border-slate-100">
+          <button type="button" id="cancelPurchaseModalBtn" class="px-5 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50" data-i18n="cancelBtn">Cancel</button>
+          <button type="submit" id="savePurchaseBtn" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-lg shadow-emerald-200" data-i18n="recordPurchaseBtn">Record Purchase</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: CONFIGURE BUDGET LIMITS -->
+  <div id="budgetModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden transform transition-all">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <h3 class="text-lg font-bold text-slate-900" data-i18n="budgetModalTitle">Configure Budget Limits</h3>
+        <button id="closeBudgetModalBtn" class="text-slate-400 hover:text-slate-600 p-1 rounded-full">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="budgetForm" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <!-- Monthly Limit -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2" data-i18n="monthlyBudgetLabel">Total Monthly Budget Limit *</label>
+          <div class="relative">
+            <span class="budgetCurrencyAddon absolute left-3 top-2.5 text-slate-400 font-semibold text-sm">$</span>
+            <input type="number" step="0.01" min="0" id="monthlyBudgetInput" required class="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="500.00">
+          </div>
+        </div>
+
+        <hr class="border-slate-100">
+
+        <!-- Category Budgets Grid -->
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-3" data-i18n="categoryLimitsLabel">Category Specific Limits (Optional)</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="categoryFood">Food & Groceries</label>
+              <div class="relative">
+                <span class="budgetCurrencyAddon absolute left-3 top-2 text-slate-400 text-xs">$</span>
+                <input type="number" step="0.01" min="0" id="catBudget_Food" class="w-full pl-7 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Unlimited" data-i18n-placeholder="unlimitedPlaceholder">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="categoryHome">Home & Goods</label>
+              <div class="relative">
+                <span class="budgetCurrencyAddon absolute left-3 top-2 text-slate-400 text-xs">$</span>
+                <input type="number" step="0.01" min="0" id="catBudget_Home" class="w-full pl-7 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Unlimited" data-i18n-placeholder="unlimitedPlaceholder">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="categoryClothing">Clothing</label>
+              <div class="relative">
+                <span class="budgetCurrencyAddon absolute left-3 top-2 text-slate-400 text-xs">$</span>
+                <input type="number" step="0.01" min="0" id="catBudget_Clothing" class="w-full pl-7 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Unlimited" data-i18n-placeholder="unlimitedPlaceholder">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="categoryElectronics">Electronics</label>
+              <div class="relative">
+                <span class="budgetCurrencyAddon absolute left-3 top-2 text-slate-400 text-xs">$</span>
+                <input type="number" step="0.01" min="0" id="catBudget_Electronics" class="w-full pl-7 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Unlimited" data-i18n-placeholder="unlimitedPlaceholder">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="categoryKids">Kids & School</label>
+              <div class="relative">
+                <span class="budgetCurrencyAddon absolute left-3 top-2 text-slate-400 text-xs">$</span>
+                <input type="number" step="0.01" min="0" id="catBudget_Kids" class="w-full pl-7 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Unlimited" data-i18n-placeholder="unlimitedPlaceholder">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="categoryHealth">Health & Care</label>
+              <div class="relative">
+                <span class="budgetCurrencyAddon absolute left-3 top-2 text-slate-400 text-xs">$</span>
+                <input type="number" step="0.01" min="0" id="catBudget_Health" class="w-full pl-7 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Unlimited" data-i18n-placeholder="unlimitedPlaceholder">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="categoryGeneral">General</label>
+              <div class="relative">
+                <span class="budgetCurrencyAddon absolute left-3 top-2 text-slate-400 text-xs">$</span>
+                <input type="number" step="0.01" min="0" id="catBudget_General" class="w-full pl-7 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Unlimited" data-i18n-placeholder="unlimitedPlaceholder">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="categoryOther">Other</label>
+              <div class="relative">
+                <span class="budgetCurrencyAddon absolute left-3 top-2 text-slate-400 text-xs">$</span>
+                <input type="number" step="0.01" min="0" id="catBudget_Other" class="w-full pl-7 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Unlimited" data-i18n-placeholder="unlimitedPlaceholder">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Actions -->
+        <div class="pt-4 flex justify-end space-x-3 border-t border-slate-100">
+          <button type="button" id="cancelBudgetModalBtn" class="px-5 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50" data-i18n="cancelBtn">Cancel</button>
+          <button type="submit" id="saveBudgetSubmitBtn" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-lg shadow-indigo-200" data-i18n="saveBudgetBtn">Save Budget Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: ADD ITEMS TO MONTHLY PLAN -->
+  <div id="planModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden transform transition-all">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <h3 class="text-lg font-bold text-slate-900" data-i18n="addToPlanTitle">Add Items to Monthly Plan</h3>
+        <button id="closePlanModalBtn" class="text-slate-400 hover:text-slate-600 p-1 rounded-full">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="planForm" class="p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+        <!-- Target Month & Plan Creation Date -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2" data-i18n="selectMonthLabel">Select Target Month *</label>
+            <input type="month" id="planMonthInput" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2" data-i18n="planCreatedDateLabel">Plan Created Date *</label>
+            <input type="date" id="planCreatedDateInput" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+        </div>
+
+        <!-- Mode Toggle / Tabs inside Plan Modal -->
+        <div class="flex space-x-2 bg-slate-100 p-1 rounded-xl">
+          <button type="button" id="planTabFromNeedsBtn" class="flex-1 py-2 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-sm transition-all flex items-center justify-center space-x-1.5">
+            <i data-lucide="list-checks" class="w-4 h-4"></i>
+            <span data-i18n="fromNeedsList">From Needs List</span>
+          </button>
+          <button type="button" id="planTabCustomBtn" class="flex-1 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center space-x-1.5">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span data-i18n="addCustomItem">Add by Name & Qty</span>
+          </button>
+        </div>
+
+        <!-- Section A: Pick from Needs List -->
+        <div id="planFromNeedsContainer" class="space-y-2">
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider" data-i18n="selectItemsLabel">Select Items & Set Quantities</label>
+          <div id="planItemsChecklist" class="space-y-2 max-h-60 overflow-y-auto border border-slate-200 rounded-xl p-3 bg-slate-50">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Section B: Direct Item Entry with Name & Quantity -->
+        <div id="planCustomContainer" class="space-y-3 hidden bg-slate-50 border border-slate-200 rounded-2xl p-4">
+          <p class="text-xs text-slate-500 font-medium" data-i18n="customPlanItemDesc">Enter item name and quantity directly into this month's plan:</p>
+          
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1" data-i18n="itemNameLabel">Item Name *</label>
+            <input type="text" id="planCustomNameInput" class="w-full px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. Potatoes, School Uniform, Coffee" data-i18n-placeholder="itemNamePlaceholder">
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1" data-i18n="quantityLabel">Quantity *</label>
+              <input type="number" id="planCustomQtyInput" min="1" step="1" value="1" class="w-full px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold" placeholder="1">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1" data-i18n="categoryLabel">Category</label>
+              <select id="planCustomCategorySelect" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="General" data-i18n="categoryGeneral">General</option>
+                <option value="Food" data-i18n="categoryFood">Food & Groceries</option>
+                <option value="Home" data-i18n="categoryHome">Home & Goods</option>
+                <option value="Clothing" data-i18n="categoryClothing">Clothing</option>
+                <option value="Electronics" data-i18n="categoryElectronics">Electronics</option>
+                <option value="Kids" data-i18n="categoryKids">Kids & School</option>
+                <option value="Health" data-i18n="categoryHealth">Health & Care</option>
+                <option value="Other" data-i18n="categoryOther">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1" data-i18n="unitPriceLabel">Est. Unit Price</label>
+            <div class="relative">
+              <span class="budgetCurrencyAddon absolute left-3 top-2 text-slate-400 font-semibold text-xs">$</span>
+              <input type="number" step="0.01" min="0" id="planCustomPriceInput" class="w-full pl-7 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="0.00">
+            </div>
+          </div>
+
+          <button type="button" id="planAddCustomBtn" class="w-full py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-sm font-bold transition-colors flex items-center justify-center space-x-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span data-i18n="addToListBtn">Add to list</span>
+          </button>
+        </div>
+
+        <!-- Custom items queued for this save -->
+        <div id="planDraftContainer" class="hidden space-y-2">
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider" data-i18n="draftItemsTitle">New items to add</label>
+          <div id="planDraftList" class="space-y-2"></div>
+        </div>
+
+        <!-- Modal Actions -->
+        <div class="pt-4 flex justify-end space-x-3 border-t border-slate-100">
+          <button type="button" id="cancelPlanModalBtn" class="px-5 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50" data-i18n="cancelBtn">Cancel</button>
+          <button type="submit" id="savePlanSubmitBtn" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-lg shadow-indigo-200" data-i18n="savePlanBtn">Save to Plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-6 right-6 z-50 space-y-3 pointer-events-none"></div>
+
+  <!-- Include Scripts -->
+  <script src="translations.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
