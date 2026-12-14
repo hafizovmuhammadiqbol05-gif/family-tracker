@@ -1431,11 +1431,11 @@ if ("serviceWorker" in navigator && !["localhost", "127.0.0.1"].includes(locatio
   const isInstalled = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const isMobile = isIos || /Android|Mobi/i.test(navigator.userAgent);
   let installPrompt = null;
 
   if (isInstalled()) return;
-  if (isMobile) show(true);
+  // Always offer it: browsers with an install prompt install in one tap, others get step-by-step help
+  show(true);
 
   window.addEventListener("beforeinstallprompt", e => {
     e.preventDefault();

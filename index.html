@@ -51,6 +51,12 @@
             </select>
           </div>
 
+          <!-- Download / Install as an app (hidden once installed) -->
+          <button type="button" class="install-trigger hidden flex items-center whitespace-nowrap shrink-0 space-x-1.5 px-2.5 sm:px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-colors">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span class="hidden sm:inline" data-i18n="installApp">Install app</span>
+          </button>
+
           <!-- Account (after login) -->
           <button id="accountBtn" type="button" class="hidden flex items-center space-x-2 pl-1 pr-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 transition-colors">
             <span class="relative">
