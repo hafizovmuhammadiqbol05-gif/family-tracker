@@ -371,7 +371,6 @@ async function handleLogin(e) {
     await linkDevice();
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
     $("authPasswordInput").value = "";
-    $("authModal").classList.add("hidden");
     renderLoggedIn();
     setStatus("synced");
     startPolling();
@@ -431,7 +430,7 @@ function setStatus(status) {
 
 function renderLoggedIn() {
   const isCeo = session.role === "ceo";
-  $("authBtn").classList.add("hidden");
+  document.body.classList.remove("locked"); // show the app only now
   $("accountBtn").classList.remove("hidden");
   $("accountInitial").textContent = session.email.charAt(0).toUpperCase();
   $("accountRoleShort").textContent = isCeo ? "CEO" : session.email;
@@ -455,20 +454,14 @@ function setBusy(busy) {
   btn.textContent = busy ? t("authChecking") : t("loginBtn");
 }
 
-function openAuthModal() {
-  showAuthError("");
+function showLoginScreen() {
+  document.body.classList.add("locked");
   const locked = minutesLocked();
-  if (locked) showAuthError(msg("authLocked", { min: locked }));
-  $("authModal").classList.remove("hidden");
+  showAuthError(locked ? msg("authLocked", { min: locked }) : "");
   setTimeout(() => $("authEmailInput").focus(), 50);
 }
 
 function wireUi() {
-  $("authBtn").addEventListener("click", openAuthModal);
-  $("closeAuthModalBtn").addEventListener("click", () => {
-    $("authModal").classList.add("hidden");
-    $("authPasswordInput").value = "";
-  });
   $("authForm").addEventListener("submit", handleLogin);
   $("accountBtn").addEventListener("click", () => {
     $("accountModal").classList.remove("hidden");
@@ -499,7 +492,7 @@ async function init() {
     showToast(t("loggedOut"), "info");
   }
   const saved = readJson(SESSION_KEY);
-  if (!saved || !saved.token || !saved.dataKey) return;
+  if (!saved || !saved.token || !saved.dataKey) return showLoginScreen();
   session = saved;
   await loadDataKey();
   renderLoggedIn();

@@ -154,6 +154,9 @@ const translations = {
     stillToBuy: "still to buy",
 
     // Login & cloud sync
+    installApp: "Install app",
+    installHelpIos: "On iPhone/iPad: open this page in Safari, tap the Share button (square with an arrow), then \"Add to Home Screen\" → \"Add\". The app then opens from its own icon and also works offline.",
+    installHelpOther: "Open the browser menu (⋮) and choose \"Install app\" or \"Add to Home screen\". The app then opens from its own icon and also works offline.",
     syncTokenProblem: "GitHub access stopped working (token expired?). Update GITHUB_TOKEN in .env and run the setup again.",
     authChecking: "Checking…",
     authLogin: "Login",
@@ -339,6 +342,9 @@ const translations = {
     stillToBuy: "ещё не куплено",
 
     // Login & cloud sync
+    installApp: "Установить приложение",
+    installHelpIos: "На iPhone/iPad: откройте эту страницу в Safari, нажмите «Поделиться» (квадрат со стрелкой), затем «На экран „Домой“» → «Добавить». Приложение будет открываться со своей иконки и работать без интернета.",
+    installHelpOther: "Откройте меню браузера (⋮) и выберите «Установить приложение» или «Добавить на главный экран». Приложение будет открываться со своей иконки и работать без интернета.",
     syncTokenProblem: "Доступ к GitHub перестал работать (истёк токен?). Обновите GITHUB_TOKEN в .env и снова запустите настройку.",
     authChecking: "Проверка…",
     authLogin: "Войти",
@@ -524,6 +530,9 @@ const translations = {
     stillToBuy: "ҳанӯз харида нашудааст",
 
     // Login & cloud sync
+    installApp: "Насб кардани барнома",
+    installHelpIos: "Дар iPhone/iPad: ин саҳифаро дар Safari кушоед, тугмаи «Мубодила» (квадрат бо тир)-ро пахш кунед, баъд «Ба экрани асосӣ» → «Илова». Барнома аз нишонаи худ кушода мешавад ва бе интернет низ кор мекунад.",
+    installHelpOther: "Менюи браузерро (⋮) кушоед ва «Насб кардани барнома» ё «Ба экрани асосӣ илова кардан»-ро интихоб кунед. Барнома аз нишонаи худ кушода мешавад ва бе интернет низ кор мекунад.",
     syncTokenProblem: "Дастрасӣ ба GitHub кор намекунад (мӯҳлати токен гузашт?). GITHUB_TOKEN-ро дар .env нав кунед ва танзимро аз нав иҷро кунед.",
     authChecking: "Санҷиш…",
     authLogin: "Воридшавӣ",
@@ -709,6 +718,9 @@ const translations = {
     stillToBuy: "henüz alınmadı",
 
     // Login & cloud sync
+    installApp: "Uygulamayı yükle",
+    installHelpIos: "iPhone/iPad'de: bu sayfayı Safari'de aç, Paylaş düğmesine (oklu kare) dokun, sonra \"Ana Ekrana Ekle\" → \"Ekle\". Uygulama kendi simgesinden açılır ve internetsiz de çalışır.",
+    installHelpOther: "Tarayıcı menüsünü (⋮) aç ve \"Uygulamayı yükle\" veya \"Ana ekrana ekle\"yi seç. Uygulama kendi simgesinden açılır ve internetsiz de çalışır.",
     syncTokenProblem: "GitHub erişimi çalışmıyor (token süresi doldu mu?). .env içindeki GITHUB_TOKEN'ı güncelle ve kurulumu tekrar çalıştır.",
     authChecking: "Kontrol ediliyor…",
     authLogin: "Giriş",

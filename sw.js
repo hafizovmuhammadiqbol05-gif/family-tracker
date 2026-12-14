@@ -1,7 +1,7 @@
 // Offline support: the app's files are cached so it opens without internet.
 // Your data is NOT stored here — it stays in the browser's localStorage.
 // Bump CACHE_VERSION when the file list below changes.
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const APP_CACHE = `family-tracker-app-${CACHE_VERSION}`;
 const FONT_CACHE = "family-tracker-fonts";
 

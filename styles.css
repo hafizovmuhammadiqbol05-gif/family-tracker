@@ -51,3 +51,7 @@ tr {
   background-color: rgba(15, 23, 42, 0.5);
   backdrop-filter: blur(4px);
 }
+
+/* Login gate: nothing private is shown until someone logs in */
+body.locked .private-only { display: none !important; }
+body:not(.locked) #loginScreen { display: none !important; }

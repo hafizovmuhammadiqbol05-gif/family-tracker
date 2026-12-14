@@ -1254,9 +1254,9 @@ document.getElementById("tabNeeds").addEventListener("click", function () {
   document.getElementById("purchasesSection").classList.add("hidden");
   document.getElementById("plansSection").classList.add("hidden");
 
-  document.getElementById("tabNeeds").className = "px-5 py-2.5 rounded-lg text-sm font-bold transition-all shadow-sm bg-white text-indigo-600 flex items-center space-x-2";
-  document.getElementById("tabPurchases").className = "px-5 py-2.5 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center space-x-2";
-  document.getElementById("tabPlans").className = "px-5 py-2.5 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center space-x-2";
+  document.getElementById("tabNeeds").className = "flex-1 justify-center px-2 sm:px-5 py-2.5 rounded-lg text-sm font-bold transition-all shadow-sm bg-white text-indigo-600 flex items-center space-x-2";
+  document.getElementById("tabPurchases").className = "flex-1 justify-center px-2 sm:px-5 py-2.5 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center space-x-2";
+  document.getElementById("tabPlans").className = "flex-1 justify-center px-2 sm:px-5 py-2.5 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center space-x-2";
 });
 
 document.getElementById("tabPurchases").addEventListener("click", function () {
@@ -1265,9 +1265,9 @@ document.getElementById("tabPurchases").addEventListener("click", function () {
   document.getElementById("needsSection").classList.add("hidden");
   document.getElementById("plansSection").classList.add("hidden");
 
-  document.getElementById("tabPurchases").className = "px-5 py-2.5 rounded-lg text-sm font-bold transition-all shadow-sm bg-white text-emerald-600 flex items-center space-x-2";
-  document.getElementById("tabNeeds").className = "px-5 py-2.5 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center space-x-2";
-  document.getElementById("tabPlans").className = "px-5 py-2.5 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center space-x-2";
+  document.getElementById("tabPurchases").className = "flex-1 justify-center px-2 sm:px-5 py-2.5 rounded-lg text-sm font-bold transition-all shadow-sm bg-white text-emerald-600 flex items-center space-x-2";
+  document.getElementById("tabNeeds").className = "flex-1 justify-center px-2 sm:px-5 py-2.5 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center space-x-2";
+  document.getElementById("tabPlans").className = "flex-1 justify-center px-2 sm:px-5 py-2.5 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center space-x-2";
 });
 
 // Modal Triggers
@@ -1290,9 +1290,9 @@ document.getElementById("tabPlans").addEventListener("click", function () {
   document.getElementById("needsSection").classList.add("hidden");
   document.getElementById("purchasesSection").classList.add("hidden");
 
-  document.getElementById("tabPlans").className = "px-5 py-2.5 rounded-lg text-sm font-bold transition-all shadow-sm bg-white text-indigo-600 flex items-center space-x-2";
-  document.getElementById("tabNeeds").className = "px-5 py-2.5 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center space-x-2";
-  document.getElementById("tabPurchases").className = "px-5 py-2.5 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center space-x-2";
+  document.getElementById("tabPlans").className = "flex-1 justify-center px-2 sm:px-5 py-2.5 rounded-lg text-sm font-bold transition-all shadow-sm bg-white text-indigo-600 flex items-center space-x-2";
+  document.getElementById("tabNeeds").className = "flex-1 justify-center px-2 sm:px-5 py-2.5 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center space-x-2";
+  document.getElementById("tabPurchases").className = "flex-1 justify-center px-2 sm:px-5 py-2.5 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center space-x-2";
 });
 
 // Monthly Plan Modal Triggers
@@ -1422,6 +1422,42 @@ if ("serviceWorker" in navigator && !["localhost", "127.0.0.1"].includes(locatio
     navigator.serviceWorker.register("sw.js").catch(err => console.warn("Offline mode unavailable:", err));
   });
 }
+
+// "Install app" button: the browser's own install prompt where there is one
+// (Android, Chrome/Edge on computers); step-by-step help on iPhone/iPad.
+(function setupInstallButton() {
+  const buttons = document.querySelectorAll(".install-trigger");
+  const show = visible => buttons.forEach(b => b.classList.toggle("hidden", !visible));
+  const isInstalled = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isMobile = isIos || /Android|Mobi/i.test(navigator.userAgent);
+  let installPrompt = null;
+
+  if (isInstalled()) return;
+  if (isMobile) show(true);
+
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    installPrompt = e;
+    show(true);
+  });
+  window.addEventListener("appinstalled", () => show(false));
+
+  buttons.forEach(btn => btn.addEventListener("click", async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      const { outcome } = await installPrompt.userChoice;
+      if (outcome === "accepted") show(false);
+      installPrompt = null;
+      return;
+    }
+    document.getElementById("installHelpText").textContent = t(isIos ? "installHelpIos" : "installHelpOther");
+    document.getElementById("installModal").classList.remove("hidden");
+  }));
+  document.getElementById("closeInstallModalBtn").addEventListener("click", () =>
+    document.getElementById("installModal").classList.add("hidden"));
+})();
 
 // Ask the browser not to clear this app's saved data when the phone is low on space
 if (navigator.storage && navigator.storage.persist) {
