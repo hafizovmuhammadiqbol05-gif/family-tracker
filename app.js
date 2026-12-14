@@ -40,6 +40,21 @@ function saveState() {
   localStorage.setItem("family_tracker_budget", JSON.stringify(appState.budget));
   localStorage.setItem("family_tracker_plans", JSON.stringify(appState.monthlyPlans));
   localStorage.setItem("family_tracker_plan_meta", JSON.stringify(appState.planMeta));
+  // Logged in: cloud.js uploads the change to the account
+  if (typeof window.onAppStateSaved === "function") window.onAppStateSaved();
+}
+
+// Redraw everything after data arrived from another device. The purchase dropdown is
+// left alone while its form is open so a sync never resets what is being typed.
+function refreshFromState() {
+  renderStats();
+  renderBudgetUI();
+  renderNeedsTable();
+  renderPurchasesTable();
+  renderMonthlyPlans();
+  if (document.getElementById("purchaseModal").classList.contains("hidden")) {
+    populatePurchaseSelect();
+  }
 }
 
 // Get Translation String
