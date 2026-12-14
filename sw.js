@@ -1,7 +1,7 @@
 // Offline support: the app's files are cached so it opens without internet.
 // Your data is NOT stored here — it stays in the browser's localStorage.
 // Bump CACHE_VERSION when the file list below changes.
-const CACHE_VERSION = "v4";
+const CACHE_VERSION = "v5";
 const APP_CACHE = `family-tracker-app-${CACHE_VERSION}`;
 const FONT_CACHE = "family-tracker-fonts";
 
@@ -23,7 +23,7 @@ const APP_FILES = [
 
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 // Always fetched fresh: the login file and the GitHub data API
-const NETWORK_ONLY = ["auth-vault.json"];
+const NETWORK_ONLY = ["auth-vault.json", "auth-vault.js"];
 
 self.addEventListener("install", event => {
   event.waitUntil(

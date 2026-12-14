@@ -11,6 +11,9 @@
 //
 // app.js keeps working exactly as before on localStorage; this file mirrors that
 // state to GitHub and pulls changes made on other devices back in.
+// Loaded as a normal script (not a module) so it also runs when index.html is opened
+// directly as a file on the computer.
+(function () {
 
 const ITERATIONS_FALLBACK = 600000;
 const MAX_FAILURES = 5;
@@ -90,7 +93,9 @@ function normalize(d) {
   d = d || {};
   return {
     needs: d.needs || {}, purchases: d.purchases || {}, budget: d.budget || defaultBudget,
-    monthlyPlans: d.monthlyPlans || {}, planMeta: d.planMeta || {}
+    monthlyPlans: d.monthlyPlans || {}, planMeta: d.planMeta || {},
+    // ids of outdated copies of items (e.g. an old snapshot on one device); never re-added
+    superseded: d.superseded || {}
   };
 }
 
@@ -109,7 +114,7 @@ function applyToApp(data) {
 // Three-way merge: for every item, a change made on this device since the last
 // sync wins; everything else comes from GitHub (i.e. from the other devices).
 function merge(base, local, remote) {
-  const out = { budget: same(local.budget, base.budget) ? remote.budget : local.budget };
+  const out = { budget: same(local.budget, base.budget) ? remote.budget : local.budget, superseded: remote.superseded || {} };
   for (const field of ["needs", "purchases", "monthlyPlans", "planMeta"]) {
     const b = base[field], l = local[field], r = remote[field], m = {};
     for (const key of new Set([...Object.keys(b), ...Object.keys(l), ...Object.keys(r)])) {
@@ -126,8 +131,9 @@ function addMissing(remote, local) {
   const out = JSON.parse(JSON.stringify(remote));
   let added = 0;
   for (const field of ["needs", "purchases", "planMeta"]) {
+    const skip = (out.superseded && out.superseded[field]) || [];
     for (const [key, value] of Object.entries(local[field])) {
-      if (!(key in out[field])) { out[field][key] = value; added++; }
+      if (!(key in out[field]) && !skip.includes(key)) { out[field][key] = value; added++; }
     }
   }
   for (const [month, items] of Object.entries(local.monthlyPlans)) {
@@ -326,10 +332,28 @@ function recordFailure() {
   return next.failures;
 }
 
+// On the web: auth-vault.json, always fresh. Opened as a file the browser blocks
+// fetch(), so the same content is loaded from auth-vault.js instead.
+function loadVault() {
+  const fail = () => Object.assign(new Error("vault"), { code: "vault" });
+  if (location.protocol === "file:") {
+    if (window.FAMILY_TRACKER_VAULT) return Promise.resolve(window.FAMILY_TRACKER_VAULT);
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "auth-vault.js?" + Date.now();
+      s.onload = () => window.FAMILY_TRACKER_VAULT ? resolve(window.FAMILY_TRACKER_VAULT) : reject(fail());
+      s.onerror = () => reject(fail());
+      document.head.appendChild(s);
+    });
+  }
+  return fetch("auth-vault.json", { cache: "no-store" }).then(res => {
+    if (!res.ok) throw fail();
+    return res.json();
+  });
+}
+
 async function unlockAccount(email, password) {
-  const res = await fetch("auth-vault.json", { cache: "no-store" });
-  if (!res.ok) throw Object.assign(new Error("vault"), { code: "vault" });
-  const vault = await res.json();
+  const vault = await loadVault();
   const iterations = (vault.kdf && vault.kdf.iterations) || ITERATIONS_FALLBACK;
   const entry = vault.accounts[await emailId(email)];
   // Unknown emails take as long as known ones, so the timing reveals nothing
@@ -502,3 +526,4 @@ async function init() {
 }
 
 init();
+})();
